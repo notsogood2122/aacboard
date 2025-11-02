@@ -4,8 +4,9 @@
 
 let history = [];
 let redoStack = [];
+let compiledItems = []; // Store compiled items with images
 
-const messageBox = document.getElementById("messageBox");
+const messageBoxContainer = document.getElementById("messageBoxContainer");
 const iconsArea = document.getElementById("iconsArea");
 
 // Buttons
@@ -55,13 +56,16 @@ function renderCategory(category, buttons) {
     card.className = "col-4 col-md-3 text-center";
 
     card.innerHTML = `
-      <div class="icon-card p-2 border rounded shadow-sm">
+      <div class="icon-card p-2 border rounded shadow-sm position-relative">
           <img src="${btn.image_path}" class="img-fluid" />
           <p class="mt-1 fw-semibold">${btn.label}</p>
       </div>
     `;
 
-   card.addEventListener("click", () => addToMessage(btn.label, btn.audio_path));
+    // Add to message when clicking card
+    card.addEventListener("click", (e) => {
+      addToMessage(btn.label, btn.image_path, btn.audio_path);
+    });
 
     iconsArea.appendChild(card);
   });
@@ -71,10 +75,10 @@ function renderCategory(category, buttons) {
 // MESSAGE FUNCTIONS
 // ======================================================
 
-function addToMessage(text, audio) {
-  history.push(messageBox.value);
-  redoStack = [];
-  messageBox.value += text + " ";
+function addToMessage(text, imagePath, audio) {
+  saveHistory();
+  compiledItems.push({ label: text, image: imagePath, audio: audio });
+  renderMessageBox();
 
   const member = document.getElementById("memberSelect").value;
   const audioFile = audio.split("/").pop(); // extract filename (ex: hello.mp3)
@@ -84,25 +88,55 @@ function addToMessage(text, audio) {
   sound.play().catch(err => console.log("Audio error:", err));
 }
 
+function renderMessageBox() {
+  messageBoxContainer.innerHTML = "";
 
+  compiledItems.forEach((item, index) => {
+    const itemDiv = document.createElement("div");
+    itemDiv.className = "compiled-item";
+
+    itemDiv.innerHTML = `
+      <img src="${item.image}" alt="${item.label}" />
+      <span class="compiled-item-label">${item.label}</span>
+      <button class="compiled-delete-btn" type="button">✕</button>
+    `;
+
+    const deleteBtn = itemDiv.querySelector(".compiled-delete-btn");
+    deleteBtn.addEventListener("click", () => {
+      saveHistory();
+      compiledItems.splice(index, 1);
+      renderMessageBox();
+    });
+
+    messageBoxContainer.appendChild(itemDiv);
+  });
+}
+
+function saveHistory() {
+  history.push(JSON.stringify(compiledItems));
+  redoStack = [];
+}
 
 undoBtn.addEventListener("click", () => {
   if (history.length > 0) {
-    redoStack.push(messageBox.value);
-    messageBox.value = history.pop();
+    redoStack.push(JSON.stringify(compiledItems));
+    compiledItems = JSON.parse(history.pop());
+    renderMessageBox();
   }
 });
 
 redoBtn.addEventListener("click", () => {
   if (redoStack.length > 0) {
-    history.push(messageBox.value);
-    messageBox.value = redoStack.pop();
+    history.push(JSON.stringify(compiledItems));
+    compiledItems = JSON.parse(redoStack.pop());
+    renderMessageBox();
   }
 });
 
 deleteAllBtn.addEventListener("click", () => {
-  history.push(messageBox.value);
-  messageBox.value = "";
+  saveHistory();
+  compiledItems = [];
+  renderMessageBox();
 });
 
 // ======================================================
@@ -111,16 +145,13 @@ deleteAllBtn.addEventListener("click", () => {
 
 speakBtn.addEventListener("click", () => {
   const member = document.getElementById("memberSelect").value;
-  const text = messageBox.value.trim();
-  if (!text) return;
-
-  const words = text.split(" ");
+  if (compiledItems.length === 0) return;
 
   let index = 0;
   function playNext() {
-    if (index >= words.length) return;
+    if (index >= compiledItems.length) return;
 
-    const filename = words[index].toLowerCase() + ".mp3";
+    const filename = compiledItems[index].label.toLowerCase() + ".mp3";
     const audioPath = `audio/${member}/${filename}`;
 
     const sound = new Audio(audioPath);
@@ -133,7 +164,6 @@ speakBtn.addEventListener("click", () => {
 
   playNext();
 });
-
 
 // ======================================================
 // INITIAL LOAD

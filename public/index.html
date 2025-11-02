@@ -23,12 +23,11 @@
       <!-- ✅ Member dropdown (not combo box anymore) -->
       <label class="mb-0 fw-semibold">Member:</label>
       <select id="memberSelect" class="form-select w-auto">
-  <option value="Marcus">Marcus</option>
-  <option value="Gie">Gie</option>
-  <option value="Jermine">Jermine</option>
-  <option value="Dustin">Dustin</option>
-</select>
-
+        <option value="Marcus">Marcus</option>
+        <option value="Gie">Gie</option>
+        <option value="Jermine">Jermine</option>
+        <option value="Dustin">Dustin</option>
+      </select>
 
     </div>
 
@@ -66,7 +65,8 @@
             <button id="deleteAllBtn" class="btn btn-outline-danger btn-sm">Delete All</button>
           </div>
 
-          <textarea id="messageBox" class="form-control mb-2" rows="6" readonly></textarea>
+          <!-- Message box with compiled items -->
+          <div id="messageBoxContainer" class="mb-2"></div>
 
           <button id="speakBtn" class="btn btn-primary w-100">Speak</button>
         </div>
